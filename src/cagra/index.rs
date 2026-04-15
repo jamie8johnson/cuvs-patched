@@ -125,6 +125,61 @@ impl Index {
             ))
         }
     }
+
+    /// Save the index to a file.
+    ///
+    /// Experimental: both the API and the serialization format are subject to
+    /// change in future cuVS releases.
+    ///
+    /// # Arguments
+    ///
+    /// * `res` - Resources to use
+    /// * `filename` - Path to the file to write
+    /// * `include_dataset` - If true, embed the dataset inside the file so the
+    ///   index is self-contained. Set to false to produce a smaller file when
+    ///   the dataset is already persisted elsewhere.
+    pub fn serialize(
+        &self,
+        res: &Resources,
+        filename: &str,
+        include_dataset: bool,
+    ) -> Result<()> {
+        let c_filename = std::ffi::CString::new(filename).map_err(|_| {
+            crate::error::Error::InvalidArgument("filename contains null byte".to_string())
+        })?;
+        unsafe {
+            check_cuvs(ffi::cuvsCagraSerialize(
+                res.0,
+                c_filename.as_ptr(),
+                self.0,
+                include_dataset,
+            ))
+        }
+    }
+
+    /// Load an index from a file previously written by [`serialize`](Self::serialize).
+    ///
+    /// Experimental: both the API and the serialization format are subject to
+    /// change in future cuVS releases.
+    ///
+    /// # Arguments
+    ///
+    /// * `res` - Resources to use
+    /// * `filename` - Path to the file to read
+    pub fn deserialize(res: &Resources, filename: &str) -> Result<Index> {
+        let c_filename = std::ffi::CString::new(filename).map_err(|_| {
+            crate::error::Error::InvalidArgument("filename contains null byte".to_string())
+        })?;
+        let index = Index::new()?;
+        unsafe {
+            check_cuvs(ffi::cuvsCagraDeserialize(
+                res.0,
+                c_filename.as_ptr(),
+                index.0,
+            ))?;
+        }
+        Ok(index)
+    }
 }
 
 impl Drop for Index {

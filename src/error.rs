@@ -15,6 +15,7 @@ pub struct CuvsError {
 pub enum Error {
     CudaError(ffi::cudaError_t),
     CuvsError(CuvsError),
+    InvalidArgument(String),
 }
 
 impl std::error::Error for Error {}
@@ -27,6 +28,7 @@ impl fmt::Display for Error {
         match self {
             Error::CudaError(cuda_error) => write!(f, "cudaError={:?}", cuda_error),
             Error::CuvsError(cuvs_error) => write!(f, "cuvsError={:?}", cuvs_error),
+            Error::InvalidArgument(msg) => write!(f, "invalidArgument={}", msg),
         }
     }
 }
